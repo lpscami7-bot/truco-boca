@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Torneo de Truco - Benjamín Safi</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#003594" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --boca-blue: #003594;
+      --boca-dark: #001B4E;
+      --boca-gold: #FBB917;
+      --boca-gold-bright: #FFD700;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #003594 0%, #001B4E 65%, #001030 100%);
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .boca-stripe {
+      background: linear-gradient(180deg, #003594 0%, #003594 35%, #FBB917 35%, #FBB917 65%, #003594 65%, #003594 100%);
+    }
+    .gold-border {
+      border: 2px solid #FBB917;
+    }
+    .gold-glow {
+      box-shadow: 0 0 18px rgba(251, 185, 23, 0.32);
+    }
+    /* Tapete de juego */
+    .table-felt {
+      background: radial-gradient(ellipse at center, #003d99 0%, #002366 60%, #001540 100%);
+      border: 3px solid #FBB917;
+      box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.65), 0 8px 25px rgba(0,0,0,0.4);
+    }
+    /* Cartas españolas */
+    .spanish-card {
+      background: linear-gradient(160deg, #fffdf7 0%, #f5efe0 100%);
+      border: 2px solid #d4af37;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+      color: #111827;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .spanish-card.playable:hover,
+    .spanish-card.playable:active {
+      transform: translateY(-10px) scale(1.03);
+      box-shadow: 0 10px 20px rgba(251, 185, 23, 0.45);
+      border-color: #FBB917;
+    }
+    .card-back {
+      background: linear-gradient(135deg, #001B4E 0%, #003594 50%, #001B4E 100%);
+      border: 2px solid #FBB917;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+      position: relative;
+      overflow: hidden;
+    }
+    .card-back::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px dashed rgba(251, 185, 23, 0.7);
+      border-radius: 6px;
+    }
+    .card-back::after {
+      content: "CABJ";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      transform: translateY(-50%);
+      background: #FBB917;
+      color: #001B4E;
+      font-weight: 900;
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-align: center;
+      padding: 2px 0;
+    }
+    /* Animación entrada carta */
+    @keyframes dealIn {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.88); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .deal-in {
+      animation: dealIn 0.25s ease-out forwards;
+    }
+    /* Timer urgente */
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 0.6s infinite;
+      color: #ff4d4d !important;
+      border-color: #ff4d4d !important;
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #FBB917; border-radius: 99px; }
+  </style>
+</head>
+<body class="flex flex-col items-center">
+
+  <!-- Contenedor principal vertical optimizado para celular -->
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col relative pb-6">
+
+    <!-- ==================== BANNER PRINCIPAL ==================== -->
+    <header class="w-full bg-[#001B4E] border-b-4 border-[#FBB917] sticky top-0 z-30 shadow-lg">
+      <div class="boca-stripe h-1.5 w-full"></div>
+      <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <!-- Escudo estilizado SVG Boca -->
+          <svg width="34" height="38" viewBox="0 0 100 115" class="shrink-0 drop-shadow">
+            <path d="M10 10 L90 10 L90 65 Q90 95 50 110 Q10 95 10 65 Z" fill="#003594" stroke="#FBB917" stroke-width="6"/>
+            <rect x="13" y="42" width="74" height="24" fill="#FBB917"/>
+            <text x="50" y="59" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="16" fill="#001B4E">CABJ</text>
+            <polygon points="50,18 53,26 61,26 54.5,31 57,39 50,34 43,39 45.5,31 39,26 47,26" fill="#FBB917"/>
+          </svg>
+          <div class="leading-tight">
+            <h1 class="text-sm sm:text-base font-black text-[#FFD700] tracking-tight uppercase">Torneo de Truco</h1>
+            <p class="text-[11px] font-semibold text-white/90">Organiza: Benjamín Safi</p>
+          </div>
+        </div>
+        <button onclick="showHome()" id="btn-home-top" class="hidden text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#003594] border border-[#FBB917] text-[#FFD700] active:scale-95">
+          Menú
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast / Mensajes flotantes (sin usar alert) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#FBB917] text-[#001B4E] font-extrabold text-xs shadow-xl border-2 border-white/70 whitespace-nowrap">
+    </div>
+
+    <!-- ==================== VISTA 1: INICIO / LOBBY ==================== -->
+    <main id="view-home" class="flex-1 flex flex-col gap-3 px-3 pt-3">
+
+      <!-- Sección visible de inscripción y pago -->
+      <section class="rounded-2xl bg-[#001B4E]/95 gold-border p-3.5 shadow-lg">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs uppercase tracking-wider font-extrabold text-[#FFD700]">Inscripción al Torneo</p>
+            <p class="text-sm font-bold text-white mt-0.5">
+              Inscripción: <span class="text-[#FFD700]">$1.000</span> por persona.
+            </p>
+            <p class="text-xs text-white/90 mt-1">
+              Transferir al alias: <span id="alias-text" class="font-black text-[#FFD700] tracking-wide bg-[#003594] px-2 py-0.5 rounded border border-[#FBB917]/60">safi.00</span>
+            </p>
+          </div>
+          <button onclick="copyAlias()" id="btn-copy-alias" class="shrink-0 px-3 py-2 rounded-xl bg-[#FBB917] hover:bg-[#FFD700] text-[#001B4E] font-black text-xs shadow active:scale-95 transition">
+            Copiar alias
+          </button>
+        </div>
+      </section>
+
+      <!-- Tarjeta colapsable: Bases del Torneo -->
+      <section class="rounded-2xl bg-[#001B4E]/80 border border-[#FBB917]/70 overflow-hidden shadow">
+        <button onclick="toggleRules()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left active:bg-[#003594]/50">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#FFD700] flex items-center gap-2">
+            <span>📋</span> Bases e Información del Torneo
+          </span>
+          <span id="rules-chevron" class="text-[#FFD700] font-black text-sm transition-transform">▼</span>
+        </button>
+        <div id="rules-body" class="hidden px-3.5 pb-3 pt-1 border-t border-[#FBB917]/30 text-xs space-y-1.5 text-white/95">
+          <p><strong class="text-[#FFD700]">📅 Fecha:</strong> 15 de Enero.</p>
+          <p><strong class="text-[#FFD700]">💰 Inscripción:</strong> $1.000 por persona.</p>
+          <p><strong class="text-[#FFD700]">🏦 Alias para transferir:</strong> <span class="font-black">safi.00</span> (Organiza: Benjamín Safi).</p>
+          <p><strong class="text-[#FFD700]">🏆 Premio:</strong> Pozo acumulado entre los ganadores.</p>
+          <div class="mt-2 p-2 rounded-xl bg-[#FBB917]/15 border border-[#FBB917]/60">
+            <p class="font-bold text-[#FFD700]">⭐ Regla de oro:</p>
+            <p class="text-[11px] leading-snug mt-0.5">Para validar el resultado, el ganador debe enviar la captura de la pantalla final al grupo de WhatsApp del torneo.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de Identificación y Configuración de Partida -->
+      <section class="rounded-2xl bg-[#001B4E]/95 gold-border gold-glow p-4 space-y-3.5">
+        <div>
+          <label for="player-name" class="block text-xs font-extrabold uppercase tracking-wider text-[#FFD700] mb-1">
+            Tu nombre o apodo (lista de inscriptos)
+          </label>
+          <input id="player-name" type="text" maxlength="18" placeholder="Ej: Benja, Mati, Juampi..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#002870] border-2 border-[#FBB917]/70 text-white placeholder-white/50 font-bold text-sm focus:outline-none focus:border-[#FFD700]" />
+        </div>
+
+        <!-- Configuración rápida de reglas -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-[#FFD700] mb-1">Puntaje del partido</label>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="setTargetScore(15)" data-score="15" class="score-btn py-1.5 rounded-lg text-xs font-black border border-[#FBB917]/60 bg-[#002870] text-white">15</button>
+              <button onclick="setTargetScore(18)" data-score="18" class="score-btn py-1.5 rounded-lg text-xs font-black border border-[#FBB917]/60 bg-[#002870] text-white">18</button>
+              <button onclick="setTargetScore(30)" data-score="30" class="score-btn py-1.5 rounded-lg text-xs font-black border-2 border-[#FFD700] bg-[#FBB917] text-[#001B4E]">30</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#FFD700] mb-1">Regla de Flor</label>
+            <button onclick="toggleFlorSetting()" id="btn-flor-toggle" class="w-full py-1.5 px-2 rounded-lg text-xs font-black border border-[#FBB917]/60 bg-[#002870] text-white flex items-center justify-center gap-1.5">
+              <span id="flor-status">Sin Flor</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botón principal: MODO PRÁCTICA / DEMO contra Bot -->
+        <button onclick="startBotMatch()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#FBB917] to-[#FFD700] text-[#001B4E] font-black text-sm uppercase tracking-wide shadow-lg active:scale-[0.98] transition">
+          ▶ Jugar ahora (vs Bot Inteligente)
+        </button>
+
+        <!-- Separador -->
+        <div class="flex items-center gap-2 text-[10px] font-bold text-white/60 uppercase">
+          <div class="h-px bg-[#FBB917]/30 flex-1"></div>
+          <span>Salas privadas del torneo</span>
+          <div class="h-px bg-[#FBB917]/30 flex-1"></div>
+        </div>
+
+        <!-- Crear / Unirse a sala privada (4 caracteres) -->
+        <div class="space-y-2">
+          <button onclick="createPrivateRoom()" class="w-full py-2.5 rounded-xl bg-[#003594] border-2 border-[#FBB917] text-[#FFD700] font-extrabold text-xs uppercase tracking-wide active:scale-[0.98] transition">
+            ➕ Crear Sala Privada (Código 4 letras)
+          </button>
+          <div class="flex gap-2">
+            <input id="join-code-input" type="text" maxlength="4" placeholder="CÓDIGO (ej: BJ10)"
+              class="flex-1 px-3 py-2 rounded-xl bg-[#002870] border border-[#FBB917]/70 text-white placeholder-white/50 font-black text-xs uppercase tracking-widest text-center focus:outline-none focus:border-[#FFD700]" />
+            <button onclick="joinPrivateRoom()" class="px-4 py-2 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-xs uppercase active:scale-95">
+              Unirse
+            </button>
+          </div>
+        </div>
+
+        <p id="room-info-banner" class="hidden text-center text-[11px] font-bold text-[#FFD700] bg-[#002870] border border-[#FBB917]/50 rounded-xl py-2 px-3"></p>
+      </section>
+
+      <footer class="text-center text-[10px] text-white/55 pt-1">
+        Truco Argentino 1v1 • Baraja española 40 cartas • 25s por jugada
+      </footer>
+    </main>
+
+    <!-- ==================== VISTA 2: MESA DE JUEGO ==================== -->
+    <main id="view-game" class="hidden flex-1 flex flex-col px-2.5 pt-2 gap-2">
+
+      <!-- Marcador + Info de Sala + Timer -->
+      <section class="rounded-2xl bg-[#001B4E] gold-border p-2 shadow-lg flex items-center justify-between gap-2">
+        <!-- Jugador 1 (Vos) -->
+        <div class="flex-1 bg-[#002870] rounded-xl px-2 py-1.5 border border-[#FBB917]/40 text-center">
+          <div id="hud-p1-name" class="text-[10px] font-bold text-white/85 truncate">Vos</div>
+          <div class="flex items-baseline justify-center gap-1">
+            <span id="hud-p1-score" class="text-xl font-black text-[#FFD700] leading-none">0</span>
+            <span id="hud-p1-zone" class="text-[9px] font-bold text-white/70">Malas</span>
+          </div>
+        </div>
+
+        <!-- Reloj de 25 segundos + Objetivo -->
+        <div class="flex flex-col items-center justify-center px-1">
+          <div id="turn-timer" class="w-11 h-11 rounded-full border-2 border-[#FFD700] bg-[#001030] flex items-center justify-center text-base font-black text-[#FFD700] shadow">
+            25
+          </div>
+          <div class="text-[9px] font-bold text-white/75 mt-0.5">
+            A <span id="hud-target">30</span> pts
+          </div>
+        </div>
+
+        <!-- Jugador 2 (Rival / Bot) -->
+        <div class="flex-1 bg-[#002870] rounded-xl px-2 py-1.5 border border-[#FBB917]/40 text-center">
+          <div id="hud-p2-name" class="text-[10px] font-bold text-white/85 truncate">Rival</div>
+          <div class="flex items-baseline justify-center gap-1">
+            <span id="hud-p2-score" class="text-xl font-black text-[#FFD700] leading-none">0</span>
+            <span id="hud-p2-zone" class="text-[9px] font-bold text-white/70">Malas</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barra de estado de sala / Mano / Flor / Simular desconexión -->
+      <div class="flex items-center justify-between px-1 text-[10px] font-bold text-white/80">
+        <div class="flex items-center gap-1.5">
+          <span id="hud-room-badge" class="bg-[#001B4E] border border-[#FBB917]/50 text-[#FFD700] px-2 py-0.5 rounded-full">DEMO</span>
+          <span id="hud-flor-badge" class="bg-[#001B4E] border border-white/20 px-2 py-0.5 rounded-full">Sin Flor</span>
+          <span id="hud-hand-badge" class="bg-[#001B4E] border border-white/20 px-2 py-0.5 rounded-full">Mano: Vos</span>
+        </div>
+        <button onclick="simulateDisconnect()" class="text-[10px] font-bold text-[#FFD700] underline active:scale-95">
+          Simular desc.
+        </button>
+      </div>
+
+      <!-- Tapete de juego -->
+      <section class="table-felt rounded-3xl p-3 flex-1 flex flex-col justify-between min-h-[340px] relative">
+
+        <!-- Cartas del Rival (boca abajo) -->
+        <div class="flex flex-col items-center gap-1">
+          <div id="rival-speech" class="hidden px-3 py-1 rounded-full bg-[#FFD700] text-[#001B4E] font-black text-xs shadow-md"></div>
+          <div id="p2-hand" class="flex justify-center gap-2 min-h-[62px]"></div>
+        </div>
+
+        <!-- Centro: Cartas jugadas en las 3 bazas -->
+        <div class="my-2 flex flex-col items-center justify-center">
+          <div id="game-status" class="text-[11px] font-extrabold text-[#FFD700] bg-[#001B4E]/80 px-3 py-1 rounded-full border border-[#FBB917]/50 mb-2 text-center">
+            Tu turno
+          </div>
+          <div class="grid grid-cols-3 gap-2 w-full max-w-[290px]">
+            <!-- Baza 1, 2, 3 -->
+            <div class="flex flex-col items-center gap-1 bg-[#001030]/40 rounded-xl p-1.5 border border-white/10 min-h-[126px]">
+              <span class="text-[9px] font-bold text-white/60 uppercase">1ª</span>
+              <div id="baza-0-p2" class="h-[52px] flex items-center justify-center"></div>
+              <div id="baza-0-p1" class="h-[52px] flex items-center justify-center"></div>
+            </div>
+            <div class="flex flex-col items-center gap-1 bg-[#001030]/40 rounded-xl p-1.5 border border-white/10 min-h-[126px]">
+              <span class="text-[9px] font-bold text-white/60 uppercase">2ª</span>
+              <div id="baza-1-p2" class="h-[52px] flex items-center justify-center"></div>
+              <div id="baza-1-p1" class="h-[52px] flex items-center justify-center"></div>
+            </div>
+            <div class="flex flex-col items-center gap-1 bg-[#001030]/40 rounded-xl p-1.5 border border-white/10 min-h-[126px]">
+              <span class="text-[9px] font-bold text-white/60 uppercase">3ª</span>
+              <div id="baza-2-p2" class="h-[52px] flex items-center justify-center"></div>
+              <div id="baza-2-p1" class="h-[52px] flex items-center justify-center"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cartas del Jugador (Vos) -->
+        <div class="flex flex-col items-center gap-1.5">
+          <div id="p1-hand" class="flex justify-center gap-2.5 min-h-[104px]"></div>
+        </div>
+      </section>
+
+      <!-- Botonera de Cantos (Envido, Real Envido, Falta Envido, Flor, Truco, Retruco, Vale Cuatro, Quiero, No Quiero, Mazo) -->
+      <section class="rounded-2xl bg-[#001B4E] gold-border p-2.5 shadow-lg space-y-2">
+        <!-- Respuesta obligatoria cuando el rival canta algo -->
+        <div id="response-controls" class="hidden grid grid-cols-2 gap-2">
+          <button onclick="playerRespond(true)" class="py-2.5 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-xs uppercase shadow active:scale-95">
+            ✔ Quiero
+          </button>
+          <button onclick="playerRespond(false)" class="py-2.5 rounded-xl bg-red-600 text-white font-black text-xs uppercase shadow active:scale-95">
+            ✖ No quiero
+          </button>
+        </div>
+
+        <!-- Cantos disponibles -->
+        <div id="call-controls" class="grid grid-cols-3 gap-1.5">
+          <button id="btn-envido" onclick="playerCall('envido')" class="call-btn py-2 px-1 rounded-xl bg-[#003594] border border-[#FBB917]/70 text-[#FFD700] font-extrabold text-[11px] active:scale-95">Envido</button>
+          <button id="btn-real-envido" onclick="playerCall('real_envido')" class="call-btn py-2 px-1 rounded-xl bg-[#003594] border border-[#FBB917]/70 text-[#FFD700] font-extrabold text-[11px] active:scale-95">Real Env.</button>
+          <button id="btn-falta-envido" onclick="playerCall('falta_envido')" class="call-btn py-2 px-1 rounded-xl bg-[#003594] border border-[#FBB917]/70 text-[#FFD700] font-extrabold text-[11px] active:scale-95">Falta Env.</button>
+          <button id="btn-truco" onclick="playerCall('truco')" class="call-btn py-2 px-1 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-[11px] active:scale-95">Truco</button>
+          <button id="btn-retruco" onclick="playerCall('retruco')" class="call-btn py-2 px-1 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-[11px] active:scale-95">Retruco</button>
+          <button id="btn-vale4" onclick="playerCall('vale4')" class="call-btn py-2 px-1 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-[11px] active:scale-95">Vale 4</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-flor" onclick="playerCall('flor')" class="hidden py-2 rounded-xl bg-emerald-600 text-white font-black text-[11px] uppercase active:scale-95">🌸 Cantar Flor</button>
+          <button onclick="playerGoToDeck()" class="col-span-2 py-1.5 rounded-xl bg-[#001030] border border-white/25 text-white/85 font-bold text-[11px] uppercase active:scale-95" id="btn-mazo">
+            Irse al mazo
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== MODAL: DESCONEXIÓN DEL RIVAL (3 MIN) ==================== -->
+    <div id="modal-disconnect" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#001B4E] border-2 border-[#FFD700] p-5 text-center shadow-2xl space-y-3">
+        <div class="text-4xl">📡</div>
+        <h2 class="text-lg font-black text-[#FFD700] uppercase">El rival perdió conexión</h2>
+        <p class="text-xs text-white/90">
+          Esperando reconexión antes de otorgarte el partido ganado por reglamento del torneo:
+        </p>
+        <div id="disconnect-countdown" class="text-3xl font-black text-white bg-[#003594] border border-[#FBB917] rounded-2xl py-2 tracking-widest">
+          03:00
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="cancelDisconnectSim()" class="flex-1 py-2.5 rounded-xl bg-[#FBB917] text-[#001B4E] font-black text-xs uppercase active:scale-95">
+            Rival reconectado
+          </button>
+          <button onclick="awardDisconnectWin()" class="flex-1 py-2.5 rounded-xl bg-[#003594] border border-[#FBB917]/60 text-[#FFD700] font-bold text-xs uppercase active:scale-95">
+            Finalizar ahora
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PANTALLA DE VICTORIA (PARA CAPTURA) ==================== -->
+    <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-[#001030]/95 flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#003594] to-[#001B4E] border-4 border-[#FFD700] p-5 text-center shadow-2xl space-y-3.5 relative overflow-hidden">
+        <div class="boca-stripe h-2 w-full absolute top-0 left-0"></div>
+        <div class="pt-2 text-4xl">🏆</div>
+        <h2 id="victory-title" class="text-3xl font-black text-[#FFD700] tracking-tight uppercase drop-shadow">
+          ¡GANASTE!
+        </h2>
+        <p class="text-xs font-extrabold uppercase tracking-wider text-white/85">
+          Torneo de Truco • Organiza: Benjamín Safi
+        </p>
+
+        <div class="bg-[#001030]/75 border-2 border-[#FBB917] rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-sm font-black">
+            <span id="vic-p1-name" class="text-white truncate max-w-[110px]">Vos</span>
+            <span class="text-[#FFD700] text-2xl px-2">
+              <span id="vic-p1-score">30</span> - <span id="vic-p2-score">22</span>
+            </span>
+            <span id="vic-p2-name" class="text-white truncate max-w-[110px]">Rival</span>
+          </div>
+          <div class="h-px bg-[#FBB917]/40 w-full"></div>
+          <p id="vic-datetime" class="text-[11px] font-bold text-[#FFD700]">Fecha y hora</p>
+        </div>
+
+        <div class="bg-[#FBB917] text-[#001B4E] rounded-xl p-2.5 text-xs font-black uppercase tracking-wide shadow">
+          📸 Sacá captura y mandala al grupo del torneo
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="rematch()" class="py-2.5 rounded-xl bg-[#FFD700] text-[#001B4E] font-black text-xs uppercase active:scale-95">
+            Revancha
+          </button>
+          <button onclick="showHome()" class="py-2.5 rounded-xl bg-[#003594] border border-[#FBB917] text-[#FFD700] font-black text-xs uppercase active:scale-95">
+            Ir al Menú
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==================== UTILIDADES UI Y TORNEO ====================
+    let config = {
+      targetScore: 30,
+      florEnabled: false,
+      playerName: 'Jugador',
+      rivalName: 'Bot Xeneize',
+      roomCode: 'DEMO'
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyAlias() {
+      const alias = 'safi.00';
+      // Compatible con iFrames / Google Sites
+      const ta = document.createElement('textarea');
+      ta.value = alias;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('✅ Alias copiado: safi.00');
+        const btn = document.getElementById('btn-copy-alias');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar alias', 2000);
+      } catch (e) {
+        showToast('Alias: safi.00');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toggleRules() {
+      const body = document.getElementById('rules-body');
+      const chev = document.getElementById('rules-chevron');
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function setTargetScore(pts) {
+      config.targetScore = pts;
+      document.querySelectorAll('.score-btn').forEach(btn => {
+        const active = Number(btn.dataset.score) === pts;
+        btn.className = active
+          ? 'score-btn py-1.5 rounded-lg text-xs font-black border-2 border-[#FFD700] bg-[#FBB917] text-[#001B4E]'
+          : 'score-btn py-1.5 rounded-lg text-xs font-black border border-[#FBB917]/60 bg-[#002870] text-white';
+      });
+    }
+
+    function toggleFlorSetting() {
+      config.florEnabled = !config.florEnabled;
+      document.getElementById('flor-status').textContent = config.florEnabled ? 'Con Flor' : 'Sin Flor';
+      const btn = document.getElementById('btn-flor-toggle');
+      btn.className = config.florEnabled
+        ? 'w-full py-1.5 px-2 rounded-lg text-xs font-black border-2 border-[#FFD700] bg-[#FBB917] text-[#001B4E] flex items-center justify-center gap-1.5'
+        : 'w-full py-1.5 px-2 rounded-lg text-xs font-black border border-[#FBB917]/60 bg-[#002870] text-white flex items-center justify-center gap-1.5';
+    }
+
+    function getPlayerNameInput() {
+      const val = document.getElementById('player-name').value.trim();
+      return val || 'Jugador';
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function createPrivateRoom() {
+      config.playerName = getPlayerNameInput();
+      config.roomCode = generateRoomCode();
+      const banner = document.getElementById('room-info-banner');
+      banner.classList.remove('hidden');
+      banner.innerHTML = `Sala creada: <span class="text-white text-sm tracking-widest">${config.roomCode}</span> • Esperando rival... (Podés tocar "Jugar ahora" para probar)`;
+      showToast(`Sala privada ${config.roomCode} creada`);
+    }
+
+    function joinPrivateRoom() {
+      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast('Ingresá un código de 4 caracteres');
+        return;
+      }
+      config.playerName = getPlayerNameInput();
+      config.roomCode = code;
+      config.rivalName = 'Rival (' + code + ')';
+      showToast(`Unido a la sala ${code}`);
+      startMatch();
+    }
+
+    function startBotMatch() {
+      config.playerName = getPlayerNameInput();
+      config.roomCode = 'DEMO';
+      config.rivalName = 'Bot Xeneize';
+      startMatch();
+    }
+
+    function showHome() {
+      clearTimers();
+      document.getElementById('modal-victory').classList.add('hidden');
+      document.getElementById('modal-disconnect').classList.add('hidden');
+      document.getElementById('view-game').classList.add('hidden');
+      document.getElementById('view-home').classList.remove('hidden');
+      document.getElementById('btn-home-top').classList.add('hidden');
+    }
+
+    // ==================== BARAJA ESPAÑOLA DE 40 CARTAS Y REGLAS ====================
+    const SUITS = [
+      { id: 'espada', label: 'Espada', color: '#1e3a8a', symbol: '⚔' },
+      { id: 'basto',  label: 'Basto',  color: '#14532d', symbol: '♣' },
+      { id: 'oro',    label: 'Oro',    color: '#b45309', symbol: '●' },
+      { id: 'copa',   label: 'Copa',   color: '#991b1b', symbol: '🏆' }
+    ];
+    const RANKS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+
+    // Jerarquía real del Truco Argentino (mayor = gana)
+    function getTrucoPower(card) {
+      const { r, s } = card;
+      if (r === 1 && s === 'espada') return 14;
+      if (r === 1 && s === 'basto') return 13;
+      if (r === 7 && s === 'espada') return 12;
+      if (r === 7 && s === 'oro') return 11;
+      if (r === 3) return 10;
+      if (r === 2) return 9;
+      if (r === 1) return 8; // 1 oro / 1 copa
+      if (r === 12) return 7;
+      if (r === 11) return 6;
+      if (r === 10) return 5;
+      if (r === 7) return 4; // 7 basto / 7 copa
+      if (r === 6) return 3;
+      if (r === 5) return 2;
+      return 1; // 4
+    }
+
+    function getEnvidoValue(rank) {
+      return rank >= 10 ? 0 : rank;
+    }
+
+    function calculateEnvido(cards) {
+      const bySuit = {};
+      for (const c of cards) {
+        if (!bySuit[c.s]) bySuit[c.s] = [];
+        bySuit[c.s].push(getEnvidoValue(c.r));
+      }
+      let best = 0;
+      for (const s in bySuit) {
+        const vals = bySuit[s].sort((a, b) => b - a);
+        if (vals.length >= 2) best = Math.max(best, 20 + vals[0] + vals[1]);
+        else best = Math.max(best, vals[0]);
+      }
+      return best;
+    }
+
+    function hasFlor(cards) {
+      if (!config.florEnabled || cards.length < 3) return false;
+      return cards[0].s === cards[1].s && cards[1].s === cards[2].s;
+    }
+
+    function createDeck() {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (const r of RANKS) {
+          deck.push({ r, s: suit.id, sym: suit.symbol, color: suit.color, p: getTrucoPower({ r, s: suit.id }) });
+        }
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function renderCardHTML(card, size = 'lg', playable = false, idx = -1) {
+      const dims = size === 'lg' ? 'w-[70px] h-[102px] p-1.5' : 'w-[38px] h-[50px] p-0.5';
+      const numSize = size === 'lg' ? 'text-base' : 'text-[10px]';
+      const symSize = size === 'lg' ? 'text-2xl' : 'text-sm';
+      const clickAttr = playable ? `onclick="playerPlayCard(${idx})"` : '';
+      return `
+        <div ${clickAttr} class="spanish-card ${playable ? 'playable cursor-pointer' : ''} ${dims} flex flex-col justify-between items-center deal-in">
+          <div class="w-full flex justify-between items-start leading-none font-black ${numSize}" style="color:${card.color}">
+            <span>${card.r}</span>
+          </div>
+          <div class="${symSize} leading-none" style="color:${card.color}">${card.sym}</div>
+          <div class="w-full flex justify-end items-end leading-none font-black ${numSize}" style="color:${card.color}">
+            <span>${card.r}</span>
+          </div>
+        </div>`;
+    }
+
+    function renderCardBackHTML() {
+      return `<div class="card-back w-[42px] h-[60px]"></div>`;
+    }
+
+    // ==================== ESTADO DEL PARTIDO ====================
+    let state = {};
+    let turnTimerInt = null;
+    let disconnectInt = null;
+    let turnSecondsLeft = 25;
+    let disconnectSeconds = 180;
+
+    function clearTimers() {
+      clearInterval(turnTimerInt);
+      clearInterval(disconnectInt);
+    }
+
+    function startMatch() {
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-game').classList.remove('hidden');
+      document.getElementById('btn-home-top').classList.remove('hidden');
+
+      state = {
+        scores: { p1: 0, p2: 0 },
+        mano: 'p1', // Alterna cada mano
+        turn: 'p1',
+        p1Hand: [],
+        p2Hand: [],
+        played: [[null, null], [null, null], [null, null]], // [p1, p2]
+        bazaWinners: [], // 'p1', 'p2', 'tie'
+        bazaIndex: 0,
+        envidoPlayed: false,
+        envidoPoints: 0,
+        trucoLevel: 0, // 0=nada(1), 1=truco(2), 2=retruco(3), 3=vale4(4)
+        trucoOwner: null, // quién tiene el quiero
+        pendingCall: null, // { type, from, value, label }
+        gameOver: false
+      };
+
+      document.getElementById('hud-p1-name').textContent = config.playerName;
+      document.getElementById('hud-p2-name').textContent = config.rivalName;
+      document.getElementById('hud-target').textContent = config.targetScore;
+      document.getElementById('hud-room-badge').textContent = config.roomCode;
+      document.getElementById('hud-flor-badge').textContent = config.florEnabled ? 'Con Flor' : 'Sin Flor';
+
+      dealNewHand();
+    }
+
+    function rematch() {
+      document.getElementById('modal-victory').classList.add('hidden');
+      startMatch();
+    }
+
+    function dealNewHand() {
+      if (state.gameOver) return;
+      const deck = createDeck();
+      state.p1Hand = deck.slice(0, 3);
+      state.p2Hand = deck.slice(3, 6);
+      state.played = [[null, null], [null, null], [null, null]];
+      state.bazaWinners = [];
+      state.bazaIndex = 0;
+      state.envidoPlayed = false;
+      state.trucoLevel = 0;
+      state.trucoOwner = null;
+      state.pendingCall = null;
+      state.turn = state.mano;
+
+      document.getElementById('hud-hand-badge').textContent = `Mano: ${state.mano === 'p1' ? config.playerName : config.rivalName}`;
+      hideRivalSpeech();
+      renderGame();
+      startTurnTimer();
+
+      if (state.turn === 'p2') {
+        setTimeout(botTakeTurn, 900);
+      }
+    }
+
+    function getZoneText(score) {
+      if (config.targetScore === 30) {
+        return score < 15 ? 'Malas' : 'Buenas';
+      }
+      return `/${config.targetScore}`;
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-p1-score').textContent = state.scores.p1;
+      document.getElementById('hud-p2-score').textContent = state.scores.p2;
+      document.getElementById('hud-p1-zone').textContent = getZoneText(state.scores.p1);
+      document.getElementById('hud-p2-zone').textContent = getZoneText(state.scores.p2);
+    }
+
+    function renderGame() {
+      updateHUD();
+
+      // Mano rival (boca abajo)
+      document.getElementById('p2-hand').innerHTML = state.p2Hand.map(() => renderCardBackHTML()).join('');
+
+      // Mano jugador
+      const canPlay = state.turn === 'p1' && !state.pendingCall && !state.gameOver;
+      document.getElementById('p1-hand').innerHTML = state.p1Hand
+        .map((c, idx) => renderCardHTML(c, 'lg', canPlay, idx)).join('');
+
+      // Bazas en mesa
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`baza-${i}-p1`).innerHTML = state.played[i][0] ? renderCardHTML(state.played[i][0], 'sm') : '';
+        document.getElementById(`baza-${i}-p2`).innerHTML = state.played[i][1] ? renderCardHTML(state.played[i][1], 'sm') : '';
+      }
+
+      // Controles de respuesta o cantos
+      const respDiv = document.getElementById('response-controls');
+      const callDiv = document.getElementById('call-controls');
+      const florBtn = document.getElementById('btn-flor');
+      const mazoBtn = document.getElementById('btn-mazo');
+
+      if (state.pendingCall && state.pendingCall.from === 'p2') {
+        respDiv.classList.remove('hidden');
+        callDiv.classList.add('opacity-40', 'pointer-events-none');
+        setStatus(`${config.rivalName} cantó ${state.pendingCall.label}!`);
+      } else {
+        respDiv.classList.add('hidden');
+        const activeCalls = canPlay;
+        callDiv.classList.toggle('opacity-40', !activeCalls);
+        callDiv.classList.toggle('pointer-events-none', !activeCalls);
+
+        // Habilitar/deshabilitar según estado
+        const canEnvido = state.bazaIndex === 0 && !state.envidoPlayed && state.trucoLevel === 0;
+        document.getElementById('btn-envido').disabled = !canEnvido;
+        document.getElementById('btn-real-envido').disabled = !canEnvido;
+        document.getElementById('btn-falta-envido').disabled = !canEnvido;
+
+        const canTruco = state.trucoLevel === 0;
+        const canRetruco = state.trucoLevel === 1 && state.trucoOwner === 'p1';
+        const canVale4 = state.trucoLevel === 2 && state.trucoOwner === 'p1';
+        document.getElementById('btn-truco').disabled = !canTruco;
+        document.getElementById('btn-retruco').disabled = !canRetruco;
+        document.getElementById('btn-vale4').disabled = !canVale4;
+
+        if (hasFlor(state.p1Hand) && canEnvido) {
+          florBtn.classList.remove('hidden');
+          mazoBtn.classList.remove('col-span-2');
+        } else {
+          florBtn.classList.add('hidden');
+          mazoBtn.classList.add('col-span-2');
+        }
+
+        if (!state.pendingCall) {
+          setStatus(state.turn === 'p1' ? 'Tu turno de jugar' : `Turno de ${config.rivalName}...`);
+        }
+      }
+    }
+
+    function setStatus(txt) {
+      document.getElementById('game-status').textContent = txt;
+    }
+
+    function showRivalSpeech(txt) {
+      const el = document.getElementById('rival-speech');
+      el.textContent = txt;
+      el.classList.remove('hidden');
+    }
+
+    function hideRivalSpeech() {
+      document.getElementById('rival-speech').classList.add('hidden');
+    }
+
+    // ==================== TEMPORIZADOR DE 25 SEGUNDOS ====================
+    function startTurnTimer() {
+      clearInterval(turnTimerInt);
+      turnSecondsLeft = 25;
+      updateTimerUI();
+      turnTimerInt = setInterval(() => {
+        if (state.gameOver) return;
+        turnSecondsLeft--;
+        updateTimerUI();
+        if (turnSecondsLeft <= 0) {
+          clearInterval(turnTimerInt);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById('turn-timer');
+      el.textContent = turnSecondsLeft;
+      el.classList.toggle('timer-urgent', turnSecondsLeft <= 5);
+    }
+
+    function handleTimeout() {
+      if (state.pendingCall && state.pendingCall.from === 'p2') {
+        showToast('⏰ Tiempo agotado: No quiero automático');
+        playerRespond(false);
+        return;
+      }
+      if (state.turn === 'p1' && state.p1Hand.length > 0) {
+        showToast('⏰ Tiempo agotado: se jugó una carta automáticamente');
+        playerPlayCard(0);
+      } else if (state.turn === 'p2') {
+        botTakeTurn();
+      }
+    }
+
+    // ==================== JUGADAS Y LÓGICA DE PARDAS ====================
+    function playerPlayCard(idx) {
+      if (state.turn !== 'p1' || state.pendingCall || state.gameOver) return;
+      const card = state.p1Hand.splice(idx, 1)[0];
+      state.played[state.bazaIndex][0] = card;
+      advanceTurnAfterCard('p1');
+    }
+
+    function botPlayCard() {
+      if (state.p2Hand.length === 0 || state.gameOver) return;
+      // IA simple: si el jugador ya tiró, intenta ganar con la mínima que gane, sino la más baja
+      let idx = 0;
+      const p1Card = state.played[state.bazaIndex][0];
+      if (p1Card) {
+        let bestWinIdx = -1;
+        let lowestIdx = 0;
+        for (let i = 0; i < state.p2Hand.length; i++) {
+          if (state.p2Hand[i].p < state.p2Hand[lowestIdx].p) lowestIdx = i;
+          if (state.p2Hand[i].p > p1Card.p) {
+            if (bestWinIdx === -1 || state.p2Hand[i].p < state.p2Hand[bestWinIdx].p) bestWinIdx = i;
+          }
+        }
+        idx = bestWinIdx !== -1 ? bestWinIdx : lowestIdx;
+      }
+      const card = state.p2Hand.splice(idx, 1)[0];
+      state.played[state.bazaIndex][1] = card;
+      advanceTurnAfterCard('p2');
+    }
+
+    function advanceTurnAfterCard(whoPlayed) {
+      const [c1, c2] = state.played[state.bazaIndex];
+      if (c1 && c2) {
+        // Resolver baza
+        let winner = 'tie';
+        if (c1.p > c2.p) winner = 'p1';
+        else if (c2.p > c1.p) winner = 'p2';
+        state.bazaWinners.push(winner);
+        renderGame();
+
+        const handWinner = checkHandWinner();
+        if (handWinner) {
+          clearInterval(turnTimerInt);
+          const pts = state.trucoLevel + 1; // 1, 2, 3 o 4
+          setStatus(handWinner === 'p1' ? `¡Ganaste la mano! (+${pts})` : `${config.rivalName} ganó la mano (+${pts})`);
+          setTimeout(() => addPointsAndNextHand(handWinner, pts), 1200);
+          return;
+        }
+
+        state.bazaIndex++;
+        state.turn = winner === 'tie' ? state.mano : winner;
+      } else {
+        state.turn = whoPlayed === 'p1' ? 'p2' : 'p1';
+      }
+
+      renderGame();
+      startTurnTimer();
+      if (state.turn === 'p2') {
+        setTimeout(botTakeTurn, 850);
+      }
+    }
+
+    // Reglas oficiales de Truco para pardas
+    function checkHandWinner() {
+      const w = state.bazaWinners;
+      const p1Wins = w.filter(x => x === 'p1').length;
+      const p2Wins = w.filter(x => x === 'p2').length;
+      if (p1Wins === 2) return 'p1';
+      if (p2Wins === 2) return 'p2';
+
+      if (w.length === 2) {
+        // 1ra parda, 2da definida -> gana la 2da
+        if (w[0] === 'tie' && w[1] !== 'tie') return w[1];
+        // 1ra definida, 2da parda -> gana la 1ra
+        if (w[0] !== 'tie' && w[1] === 'tie') return w[0];
+      }
+      if (w.length === 3) {
+        if (w[2] !== 'tie') return w[2];
+        // 3ra parda -> gana el que ganó la 1ra, o el mano si fueron todas pardas
+        if (w[0] !== 'tie') return w[0];
+        return state.mano;
+      }
+      return null;
+    }
+
+    // ==================== CANTOS (ENVIDO, FLOR, TRUCO) ====================
+    function playerCall(type) {
+      if (state.turn !== 'p1' || state.pendingCall || state.gameOver) return;
+      clearInterval(turnTimerInt);
+
+      if (type === 'flor') {
+        state.envidoPlayed = true;
+        showToast('🌸 ¡Flor! +3 puntos');
+        addPoints('p1', 3);
+        if (!state.gameOver) {
+          renderGame();
+          startTurnTimer();
+        }
+        return;
+      }
+
+      if (['envido', 'real_envido', 'falta_envido'].includes(type)) {
+        const labels = { envido: 'ENVIDO', real_envido: 'REAL ENVIDO', falta_envido: 'FALTA ENVIDO' };
+        const ptsMap = {
+          envido: 2,
+          real_envido: 3,
+          falta_envido: Math.max(1, config.targetScore - Math.max(state.scores.p1, state.scores.p2))
+        };
+        setStatus(`Cantaste ${labels[type]}...`);
+        renderGame();
+
+        setTimeout(() => {
+          const botEnv = calculateEnvido(state.p2Hand);
+          const accepts = type === 'envido' ? botEnv >= 24 : type === 'real_envido' ? botEnv >= 27 : botEnv >= 29;
+          state.envidoPlayed = true;
+          if (accepts) {
+            const p1Env = calculateEnvido(state.p1Hand);
+            showRivalSpeech(`¡Quiero! Tengo ${botEnv}`);
+            const winner = p1Env > botEnv ? 'p1' : p1Env < botEnv ? 'p2' : state.mano;
+            showToast(`Envido: Vos ${p1Env} vs ${botEnv} (${winner === 'p1' ? 'Ganaste' : 'Perdiste'})`);
+            addPoints(winner, ptsMap[type]);
+          } else {
+            showRivalSpeech('No quiero');
+            showToast('No quiero: +1 punto');
+            addPoints('p1', 1);
+          }
+          if (!state.gameOver) {
+            renderGame();
+            startTurnTimer();
+          }
+        }, 750);
+        return;
+      }
+
+      // Truco / Retruco / Vale Cuatro
+      const levels = { truco: 1, retruco: 2, vale4: 3 };
+      const labels = { truco: 'TRUCO', retruco: 'RETRUCO', vale4: 'VALE CUATRO' };
+      const nextLvl = levels[type];
+      setStatus(`Cantaste ${labels[type]}...`);
+
+      setTimeout(() => {
+        const avgPow = state.p2Hand.reduce((a, b) => a + b.p, 0) / Math.max(1, state.p2Hand.length);
+        const accepts = avgPow >= 6.5 + nextLvl * 1.1;
+        if (accepts) {
+          showRivalSpeech('¡Quiero!');
+          state.trucoLevel = nextLvl;
+          state.trucoOwner = 'p2';
+          showToast(`${config.rivalName} dijo ¡Quiero!`);
+          renderGame();
+          startTurnTimer();
+        } else {
+          showRivalSpeech('No quiero');
+          const pts = state.trucoLevel + 1;
+          addPointsAndNextHand('p1', pts);
+        }
+      }, 750);
+    }
+
+    function playerRespond(accepts) {
+      if (!state.pendingCall || state.pendingCall.from !== 'p2') return;
+      clearInterval(turnTimerInt);
+      const call = state.pendingCall;
+      state.pendingCall = null;
+
+      if (call.type === 'truco') {
+        if (accepts) {
+          state.trucoLevel = call.level;
+          state.trucoOwner = 'p1';
+          showToast(`¡Quiero el ${call.label}!`);
+          renderGame();
+          startTurnTimer();
+          if (state.turn === 'p2') setTimeout(botTakeTurn, 700);
+        } else {
+          addPointsAndNextHand('p2', state.trucoLevel + 1);
+        }
+      } else {
+        // Envido
+        state.envidoPlayed = true;
+        if (accepts) {
+          const p1Env = calculateEnvido(state.p1Hand);
+          const p2Env = calculateEnvido(state.p2Hand);
+          const winner = p1Env > p2Env ? 'p1' : p1Env < p2Env ? 'p2' : state.mano;
+          showRivalSpeech(`Tengo ${p2Env}`);
+          showToast(`Envido: Vos ${p1Env} vs ${p2Env} (${winner === 'p1' ? 'Ganaste' : 'Perdiste'})`);
+          addPoints(winner, call.value);
+        } else {
+          addPoints('p2', 1);
+        }
+        if (!state.gameOver) {
+          renderGame();
+          startTurnTimer();
+          if (state.turn === 'p2') setTimeout(botTakeTurn, 700);
+        }
+      }
+    }
+
+    function playerGoToDeck() {
+      if (state.gameOver) return;
+      clearInterval(turnTimerInt);
+      const pts = state.bazaIndex === 0 && state.trucoLevel === 0 ? 2 : state.trucoLevel + 1;
+      showToast(`Te fuiste al mazo (+${pts} para el rival)`);
+      addPointsAndNextHand('p2', pts);
+    }
+
+    function botTakeTurn() {
+      if (state.turn !== 'p2' || state.pendingCall || state.gameOver) return;
+      // Ocasionalmente el bot canta Envido o Truco
+      if (state.bazaIndex === 0 && !state.envidoPlayed && state.trucoLevel === 0 && calculateEnvido(state.p2Hand) >= 27 && Math.random() < 0.45) {
+        state.pendingCall = { type: 'envido', from: 'p2', value: 2, label: 'ENVIDO' };
+        showRivalSpeech('¡Envido!');
+        renderGame();
+        startTurnTimer();
+        return;
+      }
+      if (state.trucoLevel === 0 && state.p2Hand.some(c => c.p >= 11) && Math.random() < 0.25) {
+        state.pendingCall = { type: 'truco', from: 'p2', level: 1, label: 'TRUCO' };
+        showRivalSpeech('¡Truco!');
+        renderGame();
+        startTurnTimer();
+        return;
+      }
+      botPlayCard();
+    }
+
+    function addPoints(winner, pts) {
+      state.scores[winner] = Math.min(config.targetScore, state.scores[winner] + pts);
+      updateHUD();
+      if (state.scores[winner] >= config.targetScore) {
+        endMatch(winner);
+      }
+    }
+
+    function addPointsAndNextHand(winner, pts) {
+      addPoints(winner, pts);
+      if (!state.gameOver) {
+        state.mano = state.mano === 'p1' ? 'p2' : 'p1';
+        setTimeout(dealNewHand, 650);
+      }
+    }
+
+    // ==================== DESCONEXIÓN (3 MINUTOS) ====================
+    function simulateDisconnect() {
+      if (state.gameOver) return;
+      clearInterval(turnTimerInt);
+      disconnectSeconds = 180;
+      document.getElementById('modal-disconnect').classList.remove('hidden');
+      updateDisconnectUI();
+      clearInterval(disconnectInt);
+      disconnectInt = setInterval(() => {
+        disconnectSeconds--;
+        updateDisconnectUI();
+        if (disconnectSeconds <= 0) {
+          clearInterval(disconnectInt);
+          awardDisconnectWin();
+        }
+      }, 1000);
+    }
+
+    function updateDisconnectUI() {
+      const m = String(Math.floor(disconnectSeconds / 60)).padStart(2, '0');
+      const s = String(disconnectSeconds % 60).padStart(2, '0');
+      document.getElementById('disconnect-countdown').textContent = `${m}:${s}`;
+    }
+
+    function cancelDisconnectSim() {
+      clearInterval(disconnectInt);
+      document.getElementById('modal-disconnect').classList.add('hidden');
+      startTurnTimer();
+      showToast('Rival reconectado');
+    }
+
+    function awardDisconnectWin() {
+      clearInterval(disconnectInt);
+      document.getElementById('modal-disconnect').classList.add('hidden');
+      state.scores.p1 = config.targetScore;
+      endMatch('p1');
+    }
+
+    // ==================== PANTALLA DE VICTORIA (PARA CAPTURA) ====================
+    function endMatch(winner) {
+      state.gameOver = true;
+      clearTimers();
+      updateHUD();
+
+      const now = new Date();
+      const fechaHora = now.toLocaleString('es-AR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('victory-title').textContent = winner === 'p1' ? '¡GANASTE!' : 'PARTIDO FINALIZADO';
+      document.getElementById('vic-p1-name').textContent = config.playerName;
+      document.getElementById('vic-p2-name').textContent = config.rivalName;
+      document.getElementById('vic-p1-score').textContent = state.scores.p1;
+      document.getElementById('vic-p2-score').textContent = state.scores.p2;
+      document.getElementById('vic-datetime').textContent = `📅 ${fechaHora}`;
+      document.getElementById('modal-victory').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
